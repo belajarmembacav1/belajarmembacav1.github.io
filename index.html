@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Belajar Membaca Bersama</title>
+    <!-- Tailwind CSS untuk styling yang responsif dan cepat -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Google: Quicksand (Ramah anak, mudah dibaca, sans-serif) -->
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #F0FDF4; /* Warna latar belakang hijau pastel yang menenangkan */
+            user-select: none; /* Mencegah seleksi teks yang tidak disengaja oleh anak */
+        }
+        
+        .card-pop {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        
+        .card-pop:active {
+            transform: scale(0.95);
+            box-shadow: 0 0px 0px rgba(0,0,0,0.2);
+        }
+
+        .card-pop:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px rgba(0,0,0,0.1);
+        }
+
+        /* Sembunyikan elemen secara halus */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen text-gray-800 flex flex-col items-center justify-center p-2 sm:p-4 md:p-8">
+
+    <!-- Container Utama -->
+    <div id="app" class="w-full max-w-5xl bg-white rounded-[2rem] shadow-xl overflow-hidden min-h-[85vh] sm:min-h-[80vh] flex flex-col relative fade-in">
+        <!-- Area Konten Dinamis -->
+        <div id="content" class="flex-grow flex flex-col p-4 sm:p-6 md:p-10">
+            <!-- Konten akan dirender di sini oleh JavaScript -->
+        </div>
+    </div>
+
+    <!-- Audio Feedback (Efek Suara Berhasil - Opsional) -->
+    <audio id="successSound" src="https://assets.mixkit.co/active_storage/sfx/2013/2013-preview.mp3" preload="auto"></audio>
+
+    <script>
+        // --- DATA PEMBELAJARAN ---
+        const dataHuruf = [
+            { h: 'A', kata: 'Apel', ikon: '🍎' }, { h: 'B', kata: 'Buku', ikon: '📖' },
+            { h: 'C', kata: 'Cicak', ikon: '🦎' }, { h: 'D', kata: 'Daun', ikon: '🍃' },
+            { h: 'E', kata: 'Es', ikon: '🧊' }
+            // Bisa ditambahkan sampai Z sesuai kebutuhan
+        ];
+
+        const dataSukuKata = ['ba', 'bi', 'bu', 'be', 'bo', 'ca', 'ci', 'cu', 'ce', 'co', 'da', 'di', 'du', 'de', 'do'];
+
+        const dataKata = [
+            { kata: 'BACA', suku: ['BA', 'CA'], ikon: '📖' },
+            { kata: 'BOLA', suku: ['BO', 'LA'], ikon: '⚽' },
+            { kata: 'GIGI', suku: ['GI', 'GI'], ikon: '🦷' },
+            { kata: 'MATA', suku: ['MA', 'TA'], ikon: '👁️' },
+        { kata: 'TOPI', suku: ['TO', 'PI'], ikon: '🧢' }
+    ];
+
+    // --- SISTEM SUARA (TEXT TO SPEECH) ---
+    let suaraIndonesia = null;
+
+    // Fungsi mencari suara perempuan Indonesia (jika didukung perangkat/browser)
+    function siapkanSuara() {
+        const voices = window.speechSynthesis.getVoices();
+        // Prioritas nama mengandung Female, Perempuan, atau default Google Bahasa Indonesia
+        suaraIndonesia = voices.find(v => (v.lang === 'id-ID' || v.lang === 'id_ID') && 
+            (v.name.includes('Google') || v.name.toLowerCase().includes('female') || v.name.toLowerCase().includes('perempuan')));
+        
+        // Fallback ke suara ID standar jika tidak ditemukan label "female"
+        if (!suaraIndonesia) {
+            suaraIndonesia = voices.find(v => v.lang.includes('id'));
+        }
+    }
+
+    // Panggil saat daftar suara di-load oleh browser
+    if (speechSynthesis.onvoiceschanged !== undefined) {
+        speechSynthesis.onvoiceschanged = siapkanSuara;
+    }
+
+    function bicara(teks, lambat = true) {
+        // Ini akan memastikan suara instruksi berhenti seketika saat tombol/permainan diklik!
+        window.speechSynthesis.cancel();
+        
+        const ucapan = new SpeechSynthesisUtterance(teks);
+        ucapan.lang = 'id-ID'; 
+        ucapan.rate = lambat ? 0.7 : 0.9; 
+        ucapan.pitch = 1.2; // Pitch dinaikkan sedikit agar berkesan suara ramah / perempuan
+        
+        // Terapkan suara spesifik jika ditemukan
+        if (suaraIndonesia) {
+            ucapan.voice = suaraIndonesia;
+        }
+        
+        window.speechSynthesis.speak(ucapan);
+    }
+
+    function hentikanSuara() {
+        window.speechSynthesis.cancel();
+    }
+
+    function putarSuaraBerhasil() {
+        const audio = document.getElementById('successSound');
+        audio.volume = 0.3; 
+        audio.play().catch(e => console.log("Audio play diizinkan setelah interaksi pengguna"));
+    }
+
+    // --- MANAJEMEN TAMPILAN (ROUTING SEDERHANA) ---
+    const contentDiv = document.getElementById('content');
+
+    function renderHome() {
+        contentDiv.innerHTML = `
+            <div class="flex-grow flex flex-col items-center justify-center text-center fade-in px-2 sm:px-4">
+                <div class="text-5xl sm:text-6xl md:text-7xl mb-4 sm:mb-6">🎈</div>
+                <h1 class="text-3xl sm:text-4xl md:text-5xl font-bold text-blue-600 mb-2 sm:mb-4 leading-tight">Belajar Membaca Bersama</h1>
+                <p class="text-lg sm:text-xl md:text-2xl text-gray-500 mb-8 sm:mb-12 max-w-lg">
+                    Aplikasi interaktif yang menyenangkan untuk membantu adik-adik belajar membaca.
+                </p>
+                <button onclick="mulaiBelajar()" class="card-pop bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-bold text-xl sm:text-2xl md:text-3xl py-3 px-8 sm:py-4 sm:px-10 rounded-full shadow-lg border-4 border-yellow-300 w-full sm:w-auto">
+                    Mulai Belajar 🚀
+                </button>
+            </div>
+        `;
+        hentikanSuara(); // Hentikan instruksi jika kembali ke halaman utama
+    }
+
+    function mulaiBelajar() {
+        // Memicu inisialisasi menu
+        renderMenu();
+    }
+
+    function renderMenu() {
+        contentDiv.innerHTML = `
+            <div class="w-full mb-4 sm:mb-6">
+                <button onclick="renderHome()" class="card-pop bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2 px-4 sm:px-6 rounded-xl sm:rounded-2xl text-base sm:text-lg">
+                    ⬅️ Kembali
+                </button>
+            </div>
+            <div class="flex-grow flex flex-col items-center justify-center fade-in w-full px-1 sm:px-2">
+                <h2 class="text-2xl sm:text-3xl md:text-4xl font-bold text-center text-blue-600 mb-6 sm:mb-10">Pilih Permainan</h2>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 w-full max-w-4xl">
+                    <!-- Menu 1 -->
+                    <button onclick="renderHuruf()" class="card-pop flex flex-col items-center justify-center bg-blue-100 hover:bg-blue-200 border-4 border-blue-300 rounded-2xl sm:rounded-3xl p-6 sm:p-8 shadow-md h-full">
+                        <span class="text-5xl sm:text-6xl mb-2 sm:mb-4">🔤</span>
+                        <span class="text-xl sm:text-2xl font-bold text-blue-800 text-center">Mengenal Huruf</span>
+                    </button>
+                    
+                    <!-- Menu 2 -->
+                    <button onclick="renderSukuKata()" class="card-pop flex flex-col items-center justify-center bg-green-100 hover:bg-green-200 border-4 border-green-300 rounded-2xl sm:rounded-3xl p-6 sm:p-8 shadow-md h-full">
+                        <span class="text-5xl sm:text-6xl mb-2 sm:mb-4">🧩</span>
+                        <span class="text-xl sm:text-2xl font-bold text-green-800 text-center">Suku Kata</span>
+                    </button>
+
+                    <!-- Menu 3 -->
+                    <button onclick="renderKata()" class="card-pop flex flex-col items-center justify-center bg-purple-100 hover:bg-purple-200 border-4 border-purple-300 rounded-2xl sm:rounded-3xl p-6 sm:p-8 shadow-md h-full">
+                        <span class="text-5xl sm:text-6xl mb-2 sm:mb-4">📖</span>
+                        <span class="text-xl sm:text-2xl font-bold text-purple-800 text-center">Membaca Kata</span>
+                    </button>
+                </div>
+            </div>
+        `;
+        // Penjelasan cara bermain dengan suara
+        bicara("Halo adik-adik! Pilih permainan yang kamu inginkan. Ada Mengenal Huruf, Membaca Suku Kata, dan Membaca Kata. Klik salah satu kotak untuk mulai bermain.", false);
+    }
+
+    // --- HALAMAN 1: MENGENAL HURUF ---
+    function renderHuruf() {
+        let html = `
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center w-full mb-4 sm:mb-6 gap-3 sm:gap-0">
+                <button onclick="renderMenu()" class="card-pop bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2 px-4 sm:px-6 rounded-xl sm:rounded-2xl text-base sm:text-lg shrink-0">
+                    ⬅️ Menu Utama
+                </button>
+                <h2 class="text-xl sm:text-2xl md:text-3xl font-bold text-blue-600">Mengenal Huruf</h2>
+            </div>
+            <div class="flex-grow flex flex-col items-center justify-center fade-in w-full">
+                <div class="grid grid-cols-2 min-[400px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3 sm:gap-4 md:gap-6 w-full max-w-4xl">
+        `;
+        
+        dataHuruf.forEach(item => {
+            html += `
+                <button onclick="mainkanHuruf('${item.h}', '${item.kata}')" class="card-pop bg-blue-50 border-[3px] sm:border-4 border-blue-200 rounded-2xl sm:rounded-3xl p-4 sm:p-6 flex flex-col items-center justify-center shadow-sm w-full aspect-square">
+                    <span class="text-5xl sm:text-6xl md:text-7xl font-bold text-blue-700 mb-1 sm:mb-2">${item.h}</span>
+                    <span class="text-3xl sm:text-4xl">${item.ikon}</span>
+                </button>
+            `;
+        });
+
+        html += `
+                </div>
+            </div>
+        `;
+        contentDiv.innerHTML = html;
+        bicara("Mari mengenal huruf. Klik pada kotak huruf yang kamu suka.", false);
+    }
+
+    function mainkanHuruf(huruf, kata) {
+        putarSuaraBerhasil();
+        bicara(`${huruf}. ${huruf} untuk ${kata}.`);
+    }
+
+    // --- HALAMAN 2: SUKU KATA ---
+    function renderSukuKata() {
+        let html = `
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center w-full mb-4 sm:mb-6 gap-3 sm:gap-0">
+                <button onclick="renderMenu()" class="card-pop bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2 px-4 sm:px-6 rounded-xl sm:rounded-2xl text-base sm:text-lg shrink-0">
+                    ⬅️ Menu Utama
+                </button>
+                <h2 class="text-xl sm:text-2xl md:text-3xl font-bold text-green-600">Suku Kata</h2>
+            </div>
+            <div class="flex-grow flex flex-col items-center justify-center fade-in w-full">
+                <div class="grid grid-cols-3 min-[400px]:grid-cols-4 md:grid-cols-5 gap-3 sm:gap-4 md:gap-6 w-full max-w-4xl">
+        `;
+        
+        dataSukuKata.forEach(suku => {
+            html += `
+                <button onclick="mainkanSukuKata('${suku}')" class="card-pop bg-green-50 border-[3px] sm:border-4 border-green-200 rounded-2xl sm:rounded-3xl py-4 sm:py-6 px-2 sm:px-4 flex items-center justify-center shadow-sm w-full aspect-square sm:aspect-auto">
+                    <span class="text-3xl sm:text-4xl md:text-5xl font-bold text-green-700 uppercase">${suku}</span>
+                </button>
+            `;
+        });
+
+        html += `
+                </div>
+            </div>
+        `;
+        contentDiv.innerHTML = html;
+        bicara("Mari membaca suku kata. Klik salah satu kotaknya.", false);
+    }
+
+    function mainkanSukuKata(suku) {
+        putarSuaraBerhasil();
+        bicara(suku, true);
+    }
+
+    // --- HALAMAN 3: MEMBACA KATA ---
+    let indeksKataSaatIni = 0;
+
+    function renderKata() {
+        const data = dataKata[indeksKataSaatIni];
+        
+        let html = `
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center w-full mb-4 sm:mb-6 gap-3 sm:gap-0">
+                <button onclick="renderMenu()" class="card-pop bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2 px-4 sm:px-6 rounded-xl sm:rounded-2xl text-base sm:text-lg shrink-0">
+                    ⬅️ Menu Utama
+                </button>
+                <h2 class="text-xl sm:text-2xl md:text-3xl font-bold text-purple-600">Membaca Kata</h2>
+            </div>
+            
+            <div class="flex-grow flex flex-col items-center justify-center fade-in text-center w-full">
+                <!-- Ikon Gambar -->
+                <div class="text-6xl sm:text-8xl md:text-[120px] mb-6 sm:mb-8 bg-purple-50 p-6 sm:p-10 md:p-12 rounded-full border-[6px] sm:border-8 border-purple-100 shadow-inner flex items-center justify-center aspect-square">
+                    ${data.ikon}
+                </div>
+                
+                <!-- Area Suku Kata -->
+                <div class="flex flex-wrap justify-center gap-3 sm:gap-4 mb-6 sm:mb-8">
+        `;
+
+        data.suku.forEach(s => {
+            html += `
+                    <button onclick="bicara('${s}', true)" class="card-pop bg-white border-[3px] sm:border-4 border-purple-300 rounded-xl sm:rounded-2xl py-3 px-6 sm:py-4 sm:px-8 shadow-md">
+                        <span class="text-3xl sm:text-4xl md:text-5xl font-bold text-purple-700">${s}</span>
+                    </button>
+            `;
+        });
+
+        html += `
+                </div>
+
+                <!-- Kata Lengkap -->
+                <button onclick="mainkanKataLengkap('${data.kata}')" class="card-pop w-full max-w-[280px] sm:max-w-md bg-purple-600 hover:bg-purple-700 text-white border-[3px] sm:border-4 border-purple-800 rounded-2xl sm:rounded-3xl py-3 px-8 sm:py-4 sm:px-12 shadow-lg mb-8 sm:mb-10">
+                    <span class="text-4xl sm:text-5xl md:text-6xl font-bold tracking-widest block truncate">${data.kata}</span>
+                </button>
+
+                <!-- Navigasi Kata -->
+                <div class="flex flex-col sm:flex-row gap-4 sm:gap-6 w-full max-w-[280px] sm:max-w-md">
+                    <button onclick="kataSebelumnya()" class="card-pop flex-1 bg-blue-100 hover:bg-blue-200 text-blue-800 font-bold py-3 px-4 sm:px-6 rounded-xl sm:rounded-full text-base sm:text-xl flex justify-center items-center gap-2">
+                        ◀️ <span class="hidden min-[400px]:inline">Sebelumnya</span>
+                    </button>
+                    <button onclick="kataSelanjutnya()" class="card-pop flex-1 bg-blue-100 hover:bg-blue-200 text-blue-800 font-bold py-3 px-4 sm:px-6 rounded-xl sm:rounded-full text-base sm:text-xl flex justify-center items-center gap-2">
+                        <span class="hidden min-[400px]:inline">Selanjutnya</span> ▶️
+                    </button>
+                </div>
+            </div>
+        `;
+        
+        contentDiv.innerHTML = html;
+        if(indeksKataSaatIni === 0) bicara("Mari membaca kata. Klik pada kotak untuk mendengarkan.", false);
+    }
+
+    function mainkanKataLengkap(kata) {
+            putarSuaraBerhasil();
+            bicara(kata, true);
+        }
+
+        function kataSelanjutnya() {
+            indeksKataSaatIni++;
+            if (indeksKataSaatIni >= dataKata.length) {
+                indeksKataSaatIni = 0; // Ulang dari awal
+            }
+            renderKata();
+            bicara(dataKata[indeksKataSaatIni].kata);
+        }
+
+        function kataSebelumnya() {
+            indeksKataSaatIni--;
+            if (indeksKataSaatIni < 0) {
+                indeksKataSaatIni = dataKata.length - 1;
+            }
+            renderKata();
+            bicara(dataKata[indeksKataSaatIni].kata);
+        }
+
+        // --- INISIALISASI ---
+        // Jalankan render awal saat halaman dimuat
+        window.onload = renderHome;
+
+    </script>
+</body>
+</html>
